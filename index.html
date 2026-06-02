@@ -674,13 +674,39 @@ function setSyncStatus(state, detail) {
   el.title = (detail ? m.text + ' — ' + detail : m.text) + ' · click to retry';
 }
 
-// Normalize an entry coming back from the Sheet (values may be strings).
+// Map the Sheet's human-readable column headers → the app's internal keys.
+// (Native lowercase keys pass through unchanged, so this is forward-compatible.)
+const SHEET_COLMAP = {
+  'Timestamp':'ts', 'Date':'date', 'Partner':'partner',
+  'Physical':'physical', 'Mental':'mental', 'Emotional':'emotional', 'Purpose':'spiritual',
+  'Closeness':'closeness', 'Quality Time':'quality', 'Intimacy':'intimacy',
+  'Communication':'communication', 'Accountability':'accountability',
+  // 'Ind. Avg' / 'Connection Avg' are computed columns — ignored.
+};
+
+// Normalize an entry coming back from the Sheet (header-cased keys, string values,
+// no pIdx column, timezone-shifted Date) into the app's data shape.
 function normalizeEntry(r) {
-  const e = Object.assign({}, r);
-  e.pIdx = Number(e.pIdx);
-  e.id = e.id != null && e.id !== '' ? Number(e.id) : Date.now();
+  const names = loadNames();
+  const e = {};
+  Object.keys(r).forEach(k => { e[SHEET_COLMAP[k] || k] = r[k]; });
+
+  // Derive a stable YYYY-MM-DD from the timestamp; the sheet's Date cell drifts by timezone.
+  if (e.ts) e.date = String(e.ts).slice(0, 10);
+  else if (e.date) e.date = String(e.date).slice(0, 10);
   if (!e.ts) e.ts = (e.date || '') + 'T00:00:00.000Z';
-  ALL_SCORE_KEYS.forEach(k => { if (e[k] != null && e[k] !== '') e[k] = Number(e[k]); });
+
+  // Recover partner index (sheet stores only the display name).
+  if (e.pIdx == null || e.pIdx === '' || isNaN(Number(e.pIdx))) {
+    e.pIdx = (e.partner && e.partner === names.p2) ? 2 : 1;
+  } else {
+    e.pIdx = Number(e.pIdx);
+  }
+
+  e.id = (e.id != null && e.id !== '') ? Number(e.id) : Date.now();
+  ALL_SCORE_KEYS.forEach(k => {
+    e[k] = (e[k] != null && e[k] !== '' && !isNaN(Number(e[k]))) ? Number(e[k]) : undefined;
+  });
   return e;
 }
 
