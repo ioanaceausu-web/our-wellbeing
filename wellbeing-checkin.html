@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Wellbeing · Daily Check-in</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --physical: #4CAF82;
+    --mental: #4A9ED6;
+    --emotional: #E05C8A;
+    --spiritual: #7B5EA7;
+    --connection: #E8A838;
+    --bg: #0F0F14;
+    --surface: #1A1A24;
+    --surface2: #22222F;
+    --border: rgba(255,255,255,0.07);
+    --text: #F0EEF8;
+    --muted: rgba(240,238,248,0.45);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before { content:''; position:fixed; top:-30%; left:-10%; width:60vw; height:60vw; background:radial-gradient(circle,rgba(124,94,167,0.12) 0%,transparent 70%); pointer-events:none; z-index:0; }
+  body::after  { content:''; position:fixed; bottom:-20%; right:-10%; width:50vw; height:50vw; background:radial-gradient(circle,rgba(232,168,56,0.08) 0%,transparent 70%); pointer-events:none; z-index:0; }
+
+  nav { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:1rem 1.5rem; background:rgba(15,15,20,0.9); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); }
+  .nav-logo { font-family:'Playfair Display',serif; font-size:1.05rem; letter-spacing:0.04em; }
+  .nav-logo span { font-style:italic; color:var(--connection); }
+  .nav-tabs { display:flex; gap:0.35rem; flex-wrap:wrap; }
+  .tab-btn { background:none; border:1px solid var(--border); color:var(--muted); font-family:'DM Sans',sans-serif; font-size:0.72rem; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; padding:0.45rem 0.9rem; border-radius:100px; cursor:pointer; transition:all 0.2s; }
+  .tab-btn:hover { color:var(--text); border-color:rgba(255,255,255,0.2); }
+  .tab-btn.active { background:var(--surface2); color:var(--text); border-color:rgba(255,255,255,0.25); }
+
+  .page { display:none; padding-top:72px; }
+  .page.active { display:block; }
+
+  .wrap { max-width:700px; margin:0 auto; padding:2.5rem 1.5rem 5rem; position:relative; z-index:1; }
+  .wide-wrap { max-width:960px; margin:0 auto; padding:2.5rem 1.5rem 5rem; position:relative; z-index:1; }
+
+  /* HEADER */
+  .page-header { text-align:center; margin-bottom:2.5rem; }
+  .page-header .eyebrow { font-size:0.7rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--muted); margin-bottom:0.7rem; }
+  .page-header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:400; line-height:1.2; }
+  .page-header h1 em { font-style:italic; color:var(--connection); }
+  .page-header p { margin-top:0.7rem; color:var(--muted); font-size:0.85rem; line-height:1.6; }
+
+  /* SECTION DIVIDER */
+  .sec-div { display:flex; align-items:center; gap:1rem; margin:2rem 0 1.2rem; }
+  .sec-div::before,.sec-div::after { content:''; flex:1; height:1px; background:var(--border); }
+  .sec-div span { font-size:0.62rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+
+  /* PARTNER SELECTOR */
+  .partner-selector { display:flex; gap:0.75rem; justify-content:center; margin-bottom:2.2rem; }
+  .partner-btn { flex:1; max-width:190px; padding:0.85rem 1.2rem; border-radius:14px; border:1.5px solid var(--border); background:var(--surface); color:var(--muted); font-family:'DM Sans',sans-serif; font-size:0.88rem; font-weight:500; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.55rem; justify-content:center; }
+  .partner-btn .avatar { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:700; color:#fff; flex-shrink:0; }
+  .partner-btn.p1 .avatar { background:linear-gradient(135deg,var(--spiritual),var(--mental)); }
+  .partner-btn.p2 .avatar { background:linear-gradient(135deg,var(--emotional),#f09433); }
+  .partner-btn.selected.p1 { border-color:var(--spiritual); color:var(--text); background:rgba(123,94,167,0.15); }
+  .partner-btn.selected.p2 { border-color:var(--emotional); color:var(--text); background:rgba(224,92,138,0.15); }
+
+  /* NAME SETUP */
+  .name-setup { text-align:center; margin-bottom:1.8rem; padding:1.3rem; background:var(--surface); border-radius:16px; border:1px solid var(--border); }
+  .name-setup p { font-size:0.8rem; color:var(--muted); margin-bottom:0.9rem; }
+  .name-inputs { display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap; }
+  .name-inputs input { background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.88rem; padding:0.55rem 0.9rem; border-radius:10px; width:150px; text-align:center; outline:none; transition:border-color 0.2s; }
+  .name-inputs input:focus { border-color:rgba(255,255,255,0.3); }
+  .name-setup button { margin-top:0.7rem; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.78rem; padding:0.45rem 1.1rem; border-radius:8px; cursor:pointer; transition:background 0.2s; }
+  .name-setup button:hover { background:rgba(255,255,255,0.1); }
+
+  /* DOMAIN CARD */
+  .domain-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:1.6rem; margin-bottom:1rem; position:relative; overflow:hidden; }
+  .domain-card::before { content:''; position:absolute; top:0; left:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
+  .domain-card[data-domain="physical"]::before   { background:var(--physical); }
+  .domain-card[data-domain="mental"]::before     { background:var(--mental); }
+  .domain-card[data-domain="emotional"]::before  { background:var(--emotional); }
+  .domain-card[data-domain="spiritual"]::before  { background:var(--spiritual); }
+  .domain-card[data-domain="connection"]::before { background:var(--connection); }
+  .domain-card[data-domain="physical"]   { --accent:var(--physical); }
+  .domain-card[data-domain="mental"]     { --accent:var(--mental); }
+  .domain-card[data-domain="emotional"]  { --accent:var(--emotional); }
+  .domain-card[data-domain="spiritual"]  { --accent:var(--spiritual); }
+  .domain-card[data-domain="connection"] { --accent:var(--connection); border-color:rgba(232,168,56,0.18); background:linear-gradient(135deg,rgba(232,168,56,0.05) 0%,var(--surface) 60%); }
+
+  .domain-top { display:flex; align-items:flex-start; gap:0.9rem; margin-bottom:1.2rem; }
+  .domain-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex-shrink:0; background:rgba(255,255,255,0.06); }
+  .domain-text h3 { font-size:0.67rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); margin-bottom:0.2rem; }
+  .domain-text p { font-size:0.8rem; color:var(--muted); line-height:1.5; }
+
+  /* 5-DOT SCALE */
+  .scale5-wrap { margin-top:0.4rem; }
+  .scale5-labels { display:flex; justify-content:space-between; font-size:0.68rem; color:var(--muted); margin-bottom:0.7rem; }
+  .scale5-dots { display:flex; gap:0.5rem; justify-content:space-between; }
+  .dot-btn { flex:1; aspect-ratio:1; max-width:60px; border-radius:14px; border:1.5px solid var(--border); background:var(--surface2); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; transition:all 0.18s; color:var(--muted); font-family:'Playfair Display',serif; font-size:1.1rem; }
+  .dot-btn .dot-num { font-family:'DM Sans',sans-serif; font-size:0.62rem; letter-spacing:0.05em; opacity:0.55; }
+  .dot-btn:hover { border-color:var(--accent); color:var(--text); transform:translateY(-2px); }
+  .dot-btn.selected { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 4px 18px color-mix(in srgb,var(--accent) 40%,transparent); transform:translateY(-3px); }
+  .dot-btn.selected .dot-num { opacity:0.8; }
+
+  /* CONNECTION SUB-QUESTIONS */
+  .conn-q { margin-bottom:1.4rem; }
+  .conn-q:last-child { margin-bottom:0; }
+  .conn-q-label { font-size:0.77rem; color:var(--muted); margin-bottom:0.65rem; }
+  .conn-q-label strong { color:var(--text); font-weight:500; }
+
+  /* PARTNER SPLIT DISPLAY */
+  .split-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.6rem; }
+  .split-who { font-size:0.65rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+
+  /* SUBMIT */
+  .submit-section { text-align:center; margin-top:2rem; }
+  .submit-btn { background:linear-gradient(135deg,var(--spiritual) 0%,var(--connection) 100%); border:none; color:#fff; font-family:'DM Sans',sans-serif; font-size:0.92rem; font-weight:500; padding:0.95rem 2.5rem; border-radius:100px; cursor:pointer; letter-spacing:0.03em; transition:opacity 0.2s,transform 0.15s; box-shadow:0 8px 28px rgba(123,94,167,0.4); }
+  .submit-btn:hover { opacity:0.9; transform:translateY(-2px); }
+  .submit-note { margin-top:0.7rem; font-size:0.72rem; color:var(--muted); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(100px); background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:0.85rem 1.6rem; border-radius:100px; font-size:0.85rem; z-index:999; transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); white-space:nowrap; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  /* ── ANALYTICS ── */
+  .analytics-header { margin-bottom:2rem; }
+  .analytics-header h2 { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:400; }
+  .analytics-header h2 em { font-style:italic; color:var(--connection); }
+  .analytics-header p { color:var(--muted); font-size:0.85rem; margin-top:0.35rem; }
+
+  .period-tabs { display:flex; gap:0.35rem; margin-bottom:1.8rem; flex-wrap:wrap; }
+  .period-tab { background:var(--surface); border:1px solid var(--border); color:var(--muted); font-family:'DM Sans',sans-serif; font-size:0.72rem; font-weight:500; letter-spacing:0.07em; text-transform:uppercase; padding:0.45rem 1rem; border-radius:100px; cursor:pointer; transition:all 0.2s; }
+  .period-tab.active { background:var(--surface2); color:var(--text); border-color:rgba(255,255,255,0.25); }
+
+  /* SUMMARY GRID */
+  .sum-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.8rem; margin-bottom:0.8rem; }
+  @media(min-width:560px){ .sum-grid { grid-template-columns:repeat(4,1fr); } }
+  .sum-grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:0.8rem; margin-bottom:1.5rem; }
+  @media(min-width:560px){ .sum-grid-2 { grid-template-columns:repeat(4,1fr); } }
+  .sum-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1rem; text-align:center; position:relative; overflow:hidden; }
+  .sum-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+  .sum-card[data-d="physical"]::after    { background:var(--physical); }
+  .sum-card[data-d="mental"]::after      { background:var(--mental); }
+  .sum-card[data-d="emotional"]::after   { background:var(--emotional); }
+  .sum-card[data-d="spiritual"]::after   { background:var(--spiritual); }
+  .sum-card[data-d="connection"]::after  { background:var(--connection); }
+  .sum-card.gold { border-color:rgba(232,168,56,0.2); background:linear-gradient(135deg,rgba(232,168,56,0.06) 0%,var(--surface) 60%); }
+  .sum-card .si { font-size:1.2rem; margin-bottom:0.3rem; }
+  .sum-card .sl { font-size:0.6rem; letter-spacing:0.09em; text-transform:uppercase; color:var(--muted); margin-bottom:0.4rem; }
+  .sum-card .ss { font-family:'Playfair Display',serif; font-size:1.7rem; font-weight:600; line-height:1; }
+  .sum-card[data-d="physical"] .ss   { color:var(--physical); }
+  .sum-card[data-d="mental"] .ss     { color:var(--mental); }
+  .sum-card[data-d="emotional"] .ss  { color:var(--emotional); }
+  .sum-card[data-d="spiritual"] .ss  { color:var(--spiritual); }
+  .sum-card[data-d="connection"] .ss { color:var(--connection); }
+  .sum-card .sb { font-size:0.65rem; color:var(--muted); margin-top:0.25rem; }
+
+  /* CHART */
+  .chart-box { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.5rem; margin-bottom:1rem; }
+  .chart-box h3 { font-size:0.7rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem; }
+  canvas { display:block; }
+  .legend { display:flex; gap:1rem; flex-wrap:wrap; margin-top:0.9rem; }
+  .leg-item { display:flex; align-items:center; gap:0.35rem; font-size:0.72rem; color:var(--muted); }
+  .leg-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+
+  /* DYNAMICS QUADRANT */
+  .quadrant-section { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.5rem; margin-bottom:1rem; }
+  .quadrant-section h3 { font-size:0.7rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:0.4rem; }
+  .quadrant-section .q-sub { font-size:0.78rem; color:var(--muted); margin-bottom:1.4rem; line-height:1.5; }
+  .quadrant-section .q-sub em { color:var(--text); font-style:normal; }
+
+  .q-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; position:relative; }
+  .q-axis-v { position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--border); }
+  .q-axis-h { position:absolute; top:50%; left:0; right:0; height:1px; background:var(--border); }
+
+  .q-cell { border-radius:14px; padding:1rem 1rem 1rem; border:1.5px solid transparent; position:relative; transition:border-color 0.3s, box-shadow 0.3s; }
+  .q-cell.active-q { box-shadow:0 0 0 2px currentColor; }
+  .q-cell[data-q="comfort"]    { background:rgba(74,158,214,0.08); border-color:rgba(74,158,214,0.2); }
+  .q-cell[data-q="perform"]    { background:rgba(76,175,130,0.08); border-color:rgba(76,175,130,0.2); }
+  .q-cell[data-q="avoidance"]  { background:rgba(232,168,56,0.08); border-color:rgba(232,168,56,0.2); }
+  .q-cell[data-q="chaos"]      { background:rgba(224,92,138,0.08); border-color:rgba(224,92,138,0.2); }
+  .q-cell[data-q="comfort"].active-q   { border-color:rgba(74,158,214,0.7); box-shadow:0 0 0 1px rgba(74,158,214,0.4), 0 4px 20px rgba(74,158,214,0.15); }
+  .q-cell[data-q="perform"].active-q   { border-color:rgba(76,175,130,0.7); box-shadow:0 0 0 1px rgba(76,175,130,0.4), 0 4px 20px rgba(76,175,130,0.2); }
+  .q-cell[data-q="avoidance"].active-q { border-color:rgba(232,168,56,0.7); box-shadow:0 0 0 1px rgba(232,168,56,0.4), 0 4px 20px rgba(232,168,56,0.15); }
+  .q-cell[data-q="chaos"].active-q     { border-color:rgba(224,92,138,0.7); box-shadow:0 0 0 1px rgba(224,92,138,0.4), 0 4px 20px rgba(224,92,138,0.15); }
+
+  .q-tag { display:inline-block; font-size:0.58rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; padding:0.22rem 0.6rem; border-radius:100px; margin-bottom:0.5rem; }
+  .q-cell[data-q="comfort"] .q-tag   { background:rgba(74,158,214,0.2); color:#4A9ED6; }
+  .q-cell[data-q="perform"] .q-tag   { background:rgba(76,175,130,0.2); color:#4CAF82; }
+  .q-cell[data-q="avoidance"] .q-tag { background:rgba(232,168,56,0.2); color:#E8A838; }
+  .q-cell[data-q="chaos"] .q-tag     { background:rgba(224,92,138,0.2); color:#E05C8A; }
+
+  .q-cell .q-emoji { font-size:1.3rem; display:block; margin-bottom:0.3rem; }
+  .q-cell .q-name { font-family:'Playfair Display',serif; font-size:0.95rem; font-weight:600; margin-bottom:0.4rem; line-height:1.2; }
+  .q-cell[data-q="comfort"] .q-name   { color:#4A9ED6; }
+  .q-cell[data-q="perform"] .q-name   { color:#4CAF82; }
+  .q-cell[data-q="avoidance"] .q-name { color:#E8A838; }
+  .q-cell[data-q="chaos"] .q-name     { color:#E05C8A; }
+  .q-cell ul { list-style:none; padding:0; }
+  .q-cell ul li { font-size:0.72rem; color:var(--muted); padding:0.15rem 0; display:flex; gap:0.4rem; align-items:baseline; }
+  .q-cell ul li::before { content:'·'; opacity:0.5; flex-shrink:0; }
+
+  .q-axis-labels { display:grid; grid-template-columns:1fr 1fr; margin-top:0.5rem; }
+  .q-al { font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+  .q-al:last-child { text-align:right; }
+
+  .q-where { margin-top:1.2rem; padding:1rem; background:var(--surface2); border-radius:12px; border:1px solid var(--border); }
+  .q-where .qw-label { font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:0.5rem; }
+  .q-where .qw-val { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:600; }
+  .q-where .qw-insight { font-size:0.78rem; color:var(--muted); margin-top:0.3rem; line-height:1.5; }
+
+  /* LOG TABLE */
+  .log-box { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.5rem; margin-bottom:1rem; }
+  .log-box h3 { font-size:0.7rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:1rem; }
+  .tbl-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+  th { text-align:left; font-size:0.62rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); padding:0.45rem 0.7rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { padding:0.6rem 0.7rem; border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,0.02); }
+  .pill { display:inline-block; padding:0.12rem 0.5rem; border-radius:100px; font-size:0.68rem; font-weight:500; }
+  .pill-p1 { background:rgba(123,94,167,0.2); color:var(--spiritual); }
+  .pill-p2 { background:rgba(224,92,138,0.2); color:var(--emotional); }
+  .sc { font-weight:600; }
+  .sc.physical   { color:var(--physical); }
+  .sc.mental     { color:var(--mental); }
+  .sc.emotional  { color:var(--emotional); }
+  .sc.spiritual  { color:var(--spiritual); }
+  .sc.connection { color:var(--connection); }
+  .delta { font-size:0.7rem; }
+  .delta.pos { color:#4CAF82; }
+  .delta.neg { color:#E05C8A; }
+  .delta.neu { color:var(--muted); }
+  .no-data { text-align:center; padding:2.5rem; color:var(--muted); font-size:0.85rem; }
+  .clear-btn { background:none; border:1px solid rgba(224,92,138,0.3); color:rgba(224,92,138,0.6); font-family:'DM Sans',sans-serif; font-size:0.72rem; padding:0.35rem 0.9rem; border-radius:8px; cursor:pointer; float:right; transition:all 0.2s; }
+  .clear-btn:hover { border-color:var(--emotional); color:var(--emotional); }
+
+  /* DELTA INSIGHT BOX */
+  .delta-box { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.5rem; margin-bottom:1rem; }
+  .delta-box h3 { font-size:0.7rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:1rem; }
+  .delta-row { display:flex; align-items:center; justify-content:space-between; padding:0.6rem 0; border-bottom:1px solid var(--border); }
+  .delta-row:last-child { border-bottom:none; }
+  .delta-label { font-size:0.8rem; color:var(--text); display:flex; align-items:center; gap:0.5rem; }
+  .delta-bars { display:flex; align-items:center; gap:0.5rem; flex:1; margin:0 1rem; }
+  .delta-bar-wrap { flex:1; height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+  .delta-bar-p1 { height:100%; border-radius:3px; background:var(--spiritual); transition:width 0.4s; }
+  .delta-bar-p2 { height:100%; border-radius:3px; background:var(--emotional); transition:width 0.4s; }
+  .delta-nums { font-size:0.75rem; color:var(--muted); white-space:nowrap; text-align:right; min-width:60px; }
+  .gap-badge { font-size:0.65rem; padding:0.15rem 0.5rem; border-radius:100px; font-weight:600; white-space:nowrap; }
+  .gap-0 { background:rgba(76,175,130,0.2); color:#4CAF82; }
+  .gap-1 { background:rgba(232,168,56,0.15); color:#E8A838; }
+  .gap-2 { background:rgba(224,92,138,0.2); color:#E05C8A; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">our <span>wellbeing</span></div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showPage('checkin',event)">Check-in</button>
+    <button class="tab-btn" onclick="showPage('analytics',event)">Analytics</button>
+    <button class="tab-btn" onclick="showPage('dynamics',event)">Dynamics</button>
+  </div>
+</nav>
+
+<!-- ══════════════ CHECK-IN ══════════════ -->
+<div class="page active" id="page-checkin">
+<div class="wrap">
+  <div class="page-header">
+    <div class="eyebrow" id="today-label"></div>
+    <h1>How are you <em>showing up</em> today?</h1>
+    <p>Rate yourself, then both rate your couple connection independently.</p>
+  </div>
+
+  <div class="name-setup" id="name-setup">
+    <p>Set your names once — saved for all future check-ins.</p>
+    <div class="name-inputs">
+      <input id="name1-input" placeholder="Partner 1 name" maxlength="20">
+      <input id="name2-input" placeholder="Partner 2 name" maxlength="20">
+    </div><br>
+    <button onclick="saveNames()">Save names</button>
+  </div>
+
+  <div class="sec-div"><span>Who is checking in?</span></div>
+  <div class="partner-selector">
+    <button class="partner-btn p1 selected" id="btn-p1" onclick="selectPartner(1)">
+      <span class="avatar" id="av1">P1</span><span id="lbl-p1">Partner 1</span>
+    </button>
+    <button class="partner-btn p2" id="btn-p2" onclick="selectPartner(2)">
+      <span class="avatar" id="av2">P2</span><span id="lbl-p2">Partner 2</span>
+    </button>
+  </div>
+
+  <div class="sec-div"><span>Individual wellbeing</span></div>
+
+  <div class="domain-card" data-domain="physical">
+    <div class="domain-top"><div class="domain-icon">🏃</div><div class="domain-text"><h3>Physical Energy</h3><p>Body, sleep, movement & rest.</p></div></div>
+    <div class="scale5-wrap">
+      <div class="scale5-labels"><span>Depleted</span><span>Thriving</span></div>
+      <div class="scale5-dots" id="dots-physical">
+        <button class="dot-btn" data-val="1" onclick="selectDot('physical',1)">😴<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('physical',2)">😐<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('physical',3)">🙂<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('physical',4)">😊<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('physical',5)">⚡<span class="dot-num">5</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="domain-card" data-domain="mental">
+    <div class="domain-top"><div class="domain-icon">🧠</div><div class="domain-text"><h3>Mental Energy</h3><p>Focus, clarity & cognitive sharpness.</p></div></div>
+    <div class="scale5-wrap">
+      <div class="scale5-labels"><span>Foggy</span><span>Crystal clear</span></div>
+      <div class="scale5-dots" id="dots-mental">
+        <button class="dot-btn" data-val="1" onclick="selectDot('mental',1)">🌫️<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('mental',2)">😵<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('mental',3)">🤔<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('mental',4)">💡<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('mental',5)">🎯<span class="dot-num">5</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="domain-card" data-domain="emotional">
+    <div class="domain-top"><div class="domain-icon">💗</div><div class="domain-text"><h3>Emotional Energy</h3><p>Safety, openness & engagement.</p></div></div>
+    <div class="scale5-wrap">
+      <div class="scale5-labels"><span>Closed off</span><span>Fully open</span></div>
+      <div class="scale5-dots" id="dots-emotional">
+        <button class="dot-btn" data-val="1" onclick="selectDot('emotional',1)">🌧️<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('emotional',2)">😔<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('emotional',3)">😌<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('emotional',4)">😄<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('emotional',5)">🌟<span class="dot-num">5</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="domain-card" data-domain="spiritual">
+    <div class="domain-top"><div class="domain-icon">✨</div><div class="domain-text"><h3>Purpose & Vision</h3><p>Alignment with values & direction.</p></div></div>
+    <div class="scale5-wrap">
+      <div class="scale5-labels"><span>Adrift</span><span>Deeply aligned</span></div>
+      <div class="scale5-dots" id="dots-spiritual">
+        <button class="dot-btn" data-val="1" onclick="selectDot('spiritual',1)">🌀<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('spiritual',2)">❓<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('spiritual',3)">🧭<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('spiritual',4)">🌱<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('spiritual',5)">🔥<span class="dot-num">5</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-div"><span>Couple connection — each rates independently</span></div>
+
+  <div class="domain-card" data-domain="connection">
+    <div class="domain-top"><div class="domain-icon">🫶</div><div class="domain-text"><h3>Couple Connection</h3><p>Rate each dimension from your own perspective. Gaps between your scores become insights.</p></div></div>
+
+    <div class="conn-q">
+      <div class="conn-q-label"><strong>Emotional closeness</strong> — Do I feel close & safe with my partner?</div>
+      <div class="scale5-dots" id="dots-closeness">
+        <button class="dot-btn" data-val="1" onclick="selectDot('closeness',1)">🌊<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('closeness',2)">🤐<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('closeness',3)">🤝<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('closeness',4)">💛<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('closeness',5)">💞<span class="dot-num">5</span></button>
+      </div>
+    </div>
+
+    <div class="conn-q">
+      <div class="conn-q-label"><strong>Quality time</strong> — Did we make meaningful time for each other?</div>
+      <div class="scale5-dots" id="dots-quality">
+        <button class="dot-btn" data-val="1" onclick="selectDot('quality',1)">📵<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('quality',2)">⏳<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('quality',3)">☕<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('quality',4)">🌅<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('quality',5)">🎉<span class="dot-num">5</span></button>
+      </div>
+    </div>
+
+    <div class="conn-q">
+      <div class="conn-q-label"><strong>Physical intimacy</strong> — Touch, affection & physical presence.</div>
+      <div class="scale5-dots" id="dots-intimacy">
+        <button class="dot-btn" data-val="1" onclick="selectDot('intimacy',1)">❄️<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('intimacy',2)">🤏<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('intimacy',3)">🤗<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('intimacy',4)">💋<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('intimacy',5)">🔥<span class="dot-num">5</span></button>
+      </div>
+    </div>
+
+    <div class="conn-q">
+      <div class="conn-q-label"><strong>Communication</strong> — Did we listen & express ourselves openly?</div>
+      <div class="scale5-dots" id="dots-communication">
+        <button class="dot-btn" data-val="1" onclick="selectDot('communication',1)">🙉<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('communication',2)">😶<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('communication',3)">💬<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('communication',4)">🗣️<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('communication',5)">🎶<span class="dot-num">5</span></button>
+      </div>
+    </div>
+
+    <div class="conn-q">
+      <div class="conn-q-label"><strong>Shared accountability</strong> — Are we following through on what we commit to?</div>
+      <div class="scale5-dots" id="dots-accountability">
+        <button class="dot-btn" data-val="1" onclick="selectDot('accountability',1)">🕳️<span class="dot-num">1</span></button>
+        <button class="dot-btn" data-val="2" onclick="selectDot('accountability',2)">🤷<span class="dot-num">2</span></button>
+        <button class="dot-btn" data-val="3" onclick="selectDot('accountability',3)">📋<span class="dot-num">3</span></button>
+        <button class="dot-btn" data-val="4" onclick="selectDot('accountability',4)">✅<span class="dot-num">4</span></button>
+        <button class="dot-btn" data-val="5" onclick="selectDot('accountability',5)">🏆<span class="dot-num">5</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="submit-section">
+    <button class="submit-btn" onclick="submitCheckin()">Save my check-in</button>
+    <div class="submit-note" id="checkin-note">Scores saved locally on this device.</div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════ ANALYTICS ══════════════ -->
+<div class="page" id="page-analytics">
+<div class="wide-wrap">
+  <div class="analytics-header">
+    <h2>Your <em>journey</em> together</h2>
+    <p>Aggregated scores, trends, and perception gaps over time.</p>
+  </div>
+
+  <div class="period-tabs">
+    <button class="period-tab active" onclick="setPeriod('week',event)">This week</button>
+    <button class="period-tab" onclick="setPeriod('month',event)">This month</button>
+    <button class="period-tab" onclick="setPeriod('year',event)">This year</button>
+    <button class="period-tab" onclick="setPeriod('all',event)">All time</button>
+  </div>
+
+  <!-- Individual averages -->
+  <div class="sum-grid">
+    <div class="sum-card" data-d="physical"><div class="si">🏃</div><div class="sl">Physical</div><div class="ss" id="avg-physical">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card" data-d="mental"><div class="si">🧠</div><div class="sl">Mental</div><div class="ss" id="avg-mental">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card" data-d="emotional"><div class="si">💗</div><div class="sl">Emotional</div><div class="ss" id="avg-emotional">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card" data-d="spiritual"><div class="si">✨</div><div class="sl">Purpose</div><div class="ss" id="avg-spiritual">—</div><div class="sb">avg / 5</div></div>
+  </div>
+
+  <!-- Connection averages -->
+  <div class="sum-grid-2" style="margin-top:0.8rem">
+    <div class="sum-card gold" data-d="connection"><div class="si">💛</div><div class="sl">Closeness</div><div class="ss" id="avg-closeness">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card gold" data-d="connection"><div class="si">🌅</div><div class="sl">Quality time</div><div class="ss" id="avg-quality">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card gold" data-d="connection"><div class="si">💋</div><div class="sl">Intimacy</div><div class="ss" id="avg-intimacy">—</div><div class="sb">avg / 5</div></div>
+    <div class="sum-card gold" data-d="connection"><div class="si">🗣️</div><div class="sl">Communication</div><div class="ss" id="avg-communication">—</div><div class="sb">avg / 5</div></div>
+  </div>
+
+  <!-- Wellbeing trend -->
+  <div class="chart-box">
+    <h3>Individual wellbeing trends</h3>
+    <canvas id="trend-chart" height="180"></canvas>
+    <div class="legend">
+      <div class="leg-item"><span class="leg-dot" style="background:var(--physical)"></span> Physical</div>
+      <div class="leg-item"><span class="leg-dot" style="background:var(--mental)"></span> Mental</div>
+      <div class="leg-item"><span class="leg-dot" style="background:var(--emotional)"></span> Emotional</div>
+      <div class="leg-item"><span class="leg-dot" style="background:var(--spiritual)"></span> Purpose</div>
+    </div>
+  </div>
+
+  <!-- Connection trend -->
+  <div class="chart-box">
+    <h3>Couple connection trends</h3>
+    <canvas id="conn-chart" height="160"></canvas>
+    <div class="legend">
+      <div class="leg-item"><span class="leg-dot" style="background:#E8A838"></span> Closeness</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#c97b38"></span> Quality time</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#d4579e"></span> Intimacy</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#5b9ecf"></span> Communication</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#9b7ea0"></span> Accountability</div>
+    </div>
+  </div>
+
+  <!-- Perception gap -->
+  <div class="delta-box">
+    <h3>Perception gaps — latest check-in from each partner</h3>
+    <div id="delta-content"><div class="no-data">Both partners need to check in to see perception gaps.</div></div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-box">
+    <h3>Check-in log <button class="clear-btn" onclick="clearData()">Clear all data</button></h3>
+    <div class="tbl-wrap" id="log-table-wrap"></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════ DYNAMICS ══════════════ -->
+<div class="page" id="page-dynamics">
+<div class="wide-wrap">
+  <div class="analytics-header">
+    <h2>Relationship <em>dynamics</em></h2>
+    <p>Adapted from the Team Dynamics Matrix — Psychological Safety × Accountability, applied to your partnership.</p>
+  </div>
+
+  <!-- Quadrant explainer -->
+  <div class="quadrant-section" style="margin-bottom:1rem;">
+    <h3>The four couple dynamics</h3>
+    <div class="q-sub">Your scores for <em>Emotional Closeness</em> (safety) and <em>Shared Accountability</em> determine which quadrant you're in today. Use this to start a conversation — not a verdict.</div>
+
+    <div class="q-grid">
+      <div class="q-axis-v"></div>
+      <div class="q-axis-h"></div>
+
+      <!-- TOP LEFT: High safety, Low accountability -->
+      <div class="q-cell" data-q="comfort" id="qc-comfort">
+        <span class="q-tag">Comfort zone</span>
+        <span class="q-emoji">😌</span>
+        <div class="q-name">Safe but Coasting</div>
+        <ul>
+          <li>Lots of agreement, few decisions</li>
+          <li>Avoiding hard conversations</li>
+          <li>Slow on shared goals</li>
+          <li>High warmth, low growth</li>
+        </ul>
+      </div>
+
+      <!-- TOP RIGHT: High safety, High accountability -->
+      <div class="q-cell" data-q="perform" id="qc-perform">
+        <span class="q-tag">★ Target</span>
+        <span class="q-emoji">🎯</span>
+        <div class="q-name">Connected & Growing</div>
+        <ul>
+          <li>Open honest challenge</li>
+          <li>Shared ownership of goals</li>
+          <li>Both feel safe AND pushed</li>
+          <li>Consistent follow-through</li>
+        </ul>
+      </div>
+
+      <!-- BOTTOM LEFT: Low safety, Low accountability -->
+      <div class="q-cell" data-q="avoidance" id="qc-avoidance">
+        <span class="q-tag">Avoidance</span>
+        <span class="q-emoji">🌧️</span>
+        <div class="q-name">Distant & Drifting</div>
+        <ul>
+          <li>Silence or surface talk</li>
+          <li>Neither feels safe to speak</li>
+          <li>Low engagement</li>
+          <li>No shared momentum</li>
+        </ul>
+      </div>
+
+      <!-- BOTTOM RIGHT: Low safety, High accountability -->
+      <div class="q-cell" data-q="chaos" id="qc-chaos">
+        <span class="q-tag">Tension</span>
+        <span class="q-emoji">🔥</span>
+        <div class="q-name">Pressure without Safety</div>
+        <ul>
+          <li>High expectations, low warmth</li>
+          <li>Criticism without care</li>
+          <li>Tension & defensiveness</li>
+          <li>Inconsistent accountability</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="q-axis-labels">
+      <span class="q-al">← Low accountability</span>
+      <span class="q-al">High accountability →</span>
+    </div>
+    <div style="font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);text-align:center;margin-top:0.3rem;">↕ Psychological safety (emotional closeness)</div>
+
+    <div class="q-where" id="q-where">
+      <div class="qw-label">Where you are today</div>
+      <div class="qw-val" id="qw-val">—</div>
+      <div class="qw-insight" id="qw-insight">Complete at least one check-in each to see your quadrant.</div>
+    </div>
+  </div>
+
+  <!-- Recurring patterns -->
+  <div class="chart-box">
+    <h3>Quadrant history — where do you spend most time?</h3>
+    <canvas id="quad-chart" height="160"></canvas>
+  </div>
+
+  <!-- Discussion prompts -->
+  <div class="quadrant-section" id="discussion-prompts">
+    <h3>Conversation starters for today</h3>
+    <div id="prompts-content" style="margin-top:0.8rem;"></div>
+  </div>
+
+  <!-- Recurring gap topics -->
+  <div class="delta-box" id="recurring-box">
+    <h3>Recurring perception gaps <span style="font-size:0.65rem;font-weight:400;color:var(--muted);letter-spacing:0;text-transform:none;margin-left:0.5rem;">topics where you consistently see things differently</span></h3>
+    <div id="recurring-content"><div class="no-data">More data needed to spot patterns.</div></div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'wellbeing_v3';
+const NAMES_KEY   = 'wellbeing_names_v1';
+
+let currentPartner = 1;
+let currentPeriod  = 'week';
+
+const CONN_KEYS = ['closeness','quality','intimacy','communication','accountability'];
+const IND_KEYS  = ['physical','mental','emotional','spiritual'];
+const ALL_SCORE_KEYS = [...IND_KEYS, ...CONN_KEYS];
+
+const scores = {};
+ALL_SCORE_KEYS.forEach(k => scores[k] = 3);
+
+const QUADRANT_INFO = {
+  comfort:   { name:'Safe but Coasting',         color:'#4A9ED6', prompt:['What\'s one goal we\'ve been avoiding together?','Where are we agreeing just to keep the peace?','What would we do differently if comfort wasn\'t the priority?'] },
+  perform:   { name:'Connected & Growing',        color:'#4CAF82', prompt:['What\'s working really well that we should protect?','How can we raise the bar together this week?','What\'s one commitment we can make to each other today?'] },
+  avoidance: { name:'Distant & Drifting',         color:'#E8A838', prompt:['What\'s one thing I\'ve been afraid to bring up?','When did we last feel really close — what was different?','What do I need from you to feel safe right now?'] },
+  chaos:     { name:'Pressure without Safety',    color:'#E05C8A', prompt:['Am I feeling criticized or cared for — and why?','What would help me feel safer to open up?','Let\'s talk about one expectation that feels unfair.'] },
+};
+
+// DATA
+function loadData() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } }
+function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+function loadNames() { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) || {p1:'Partner 1',p2:'Partner 2'}; } catch { return {p1:'Partner 1',p2:'Partner 2'}; } }
+function saveNamesLS(n) { localStorage.setItem(NAMES_KEY, JSON.stringify(n)); }
+
+function init() {
+  const d = new Date();
+  document.getElementById('today-label').textContent = d.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const names = loadNames();
+  applyNames(names);
+  const hasCustom = names.p1 !== 'Partner 1' || names.p2 !== 'Partner 2';
+  document.getElementById('name-setup').style.display = hasCustom ? 'none' : 'block';
+  ALL_SCORE_KEYS.forEach(k => selectDot(k, 3));
+}
+
+function applyNames(n) {
+  document.getElementById('lbl-p1').textContent = n.p1;
+  document.getElementById('lbl-p2').textContent = n.p2;
+  document.getElementById('av1').textContent = n.p1.charAt(0).toUpperCase();
+  document.getElementById('av2').textContent = n.p2.charAt(0).toUpperCase();
+}
+
+function saveNames() {
+  const p1 = document.getElementById('name1-input').value.trim() || 'Partner 1';
+  const p2 = document.getElementById('name2-input').value.trim() || 'Partner 2';
+  saveNamesLS({p1,p2}); applyNames({p1,p2});
+  document.getElementById('name-setup').style.display = 'none';
+  showToast('Names saved ✓');
+}
+
+function selectPartner(n) {
+  currentPartner = n;
+  document.getElementById('btn-p1').classList.toggle('selected', n===1);
+  document.getElementById('btn-p2').classList.toggle('selected', n===2);
+}
+
+function selectDot(domain, val) {
+  scores[domain] = val;
+  const c = document.getElementById('dots-' + domain);
+  if (!c) return;
+  c.querySelectorAll('.dot-btn').forEach(b => b.classList.toggle('selected', parseInt(b.dataset.val)===val));
+}
+
+function submitCheckin() {
+  const names = loadNames();
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString().split('T')[0],
+    ts: new Date().toISOString(),
+    partner: currentPartner===1 ? names.p1 : names.p2,
+    pIdx: currentPartner,
+  };
+  ALL_SCORE_KEYS.forEach(k => entry[k] = scores[k]);
+
+  const data = loadData();
+  const already = data.find(r => r.date===entry.date && r.pIdx===currentPartner);
+  if (already) Object.assign(already, entry, {id:already.id});
+  else data.push(entry);
+  saveData(data);
+  showToast(`${entry.partner}'s check-in saved ✓`);
+  document.getElementById('checkin-note').textContent = `Saved at ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
+  ALL_SCORE_KEYS.forEach(k => selectDot(k, 3));
+}
+
+// PAGE NAV
+function showPage(name, e) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (e && e.target) e.target.classList.add('active');
+  if (name==='analytics') renderAnalytics();
+  if (name==='dynamics') renderDynamics();
+}
+
+function setPeriod(p,e) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-tab').forEach(b => b.classList.remove('active'));
+  if (e && e.target) e.target.classList.add('active');
+  renderAnalytics();
+}
+
+// FILTER
+function filterByPeriod(data, period) {
+  const now = new Date();
+  return data.filter(r => {
+    const d = new Date(r.date+'T12:00:00');
+    if (period==='week') { const s=new Date(now); s.setDate(now.getDate()-now.getDay()); s.setHours(0,0,0,0); return d>=s; }
+    if (period==='month') return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();
+    if (period==='year') return d.getFullYear()===now.getFullYear();
+    return true;
+  });
+}
+
+function avg(arr, key) {
+  const v = arr.map(r=>r[key]).filter(x=>x!=null&&x!==undefined);
+  return v.length ? (v.reduce((a,b)=>a+b,0)/v.length) : null;
+}
+
+function fmtAvg(v) { return v!==null ? v.toFixed(1) : '—'; }
+
+// ANALYTICS
+function renderAnalytics() {
+  const all = loadData(), filt = filterByPeriod(all, currentPeriod);
+  IND_KEYS.forEach(k => { document.getElementById('avg-'+k).textContent = fmtAvg(avg(filt,k)); });
+  CONN_KEYS.forEach(k => { const el=document.getElementById('avg-'+k); if(el) el.textContent = fmtAvg(avg(filt,k)); });
+  renderLineChart(filt,'trend-chart', IND_KEYS, ['#4CAF82','#4A9ED6','#E05C8A','#7B5EA7']);
+  renderLineChart(filt,'conn-chart', CONN_KEYS, ['#E8A838','#c97b38','#d4579e','#5b9ecf','#9b7ea0']);
+  renderDeltaBox(all);
+  renderTable(all);
+}
+
+function renderLineChart(data, canvasId, keys, colors) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth - 48;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (!data.length) { drawEmpty(ctx, canvas, 'No data yet'); return; }
+
+  const byDate = {};
+  data.forEach(r => {
+    if (!byDate[r.date]) { byDate[r.date]={}; keys.forEach(k=>byDate[r.date][k]=[]); }
+    keys.forEach(k => { if (r[k]!=null) byDate[r.date][k].push(r[k]); });
+  });
+  const dates = Object.keys(byDate).sort();
+  const series = keys.map((k,i) => ({
+    key:k, color:colors[i],
+    pts: dates.map(d => { const v=byDate[d][k]; return v&&v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; })
+  }));
+  drawLineChart(ctx, canvas, dates, series, 1, 5);
+}
+
+function drawEmpty(ctx, canvas, msg) {
+  ctx.fillStyle='rgba(240,238,248,0.25)'; ctx.font='13px DM Sans'; ctx.textAlign='center';
+  ctx.fillText(msg, canvas.width/2, canvas.height/2);
+}
+
+function drawLineChart(ctx, canvas, dates, series, minV, maxV) {
+  const pad={l:28,r:14,t:10,b:28};
+  const W=canvas.width-pad.l-pad.r, H=canvas.height-pad.t-pad.b, n=dates.length;
+  const scaleY = v => pad.t + H - ((v-minV)/(maxV-minV))*H;
+  const scaleX = i => n>1 ? pad.l+(i/(n-1))*W : pad.l+W/2;
+
+  ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+  for (let v=minV; v<=maxV; v++) {
+    const y=scaleY(v);
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+W,y); ctx.stroke();
+    ctx.fillStyle='rgba(240,238,248,0.22)'; ctx.font='10px DM Sans'; ctx.textAlign='right';
+    ctx.fillText(v, pad.l-4, y+3);
+  }
+  const step=Math.max(1,Math.ceil(n/8));
+  ctx.fillStyle='rgba(240,238,248,0.3)'; ctx.font='10px DM Sans'; ctx.textAlign='center';
+  dates.forEach((d,i) => {
+    if(i%step===0||i===n-1) ctx.fillText(new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}), scaleX(i), canvas.height-4);
+  });
+  series.forEach(s => {
+    ctx.beginPath(); ctx.strokeStyle=s.color; ctx.lineWidth=2; ctx.lineJoin='round';
+    let started=false;
+    s.pts.forEach((v,i) => {
+      if (v==null) return;
+      if (!started) { ctx.moveTo(scaleX(i),scaleY(v)); started=true; } else ctx.lineTo(scaleX(i),scaleY(v));
+    });
+    ctx.stroke();
+    s.pts.forEach((v,i) => {
+      if (v==null) return;
+      if (n<=20||i%Math.ceil(n/20)===0||i===n-1) {
+        ctx.beginPath(); ctx.arc(scaleX(i),scaleY(v),3.5,0,Math.PI*2);
+        ctx.fillStyle=s.color; ctx.fill();
+      }
+    });
+  });
+}
+
+function renderDeltaBox(data) {
+  const names = loadNames();
+  const p1Last = [...data].filter(r=>r.pIdx===1).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+  const p2Last = [...data].filter(r=>r.pIdx===2).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+  const el = document.getElementById('delta-content');
+  if (!p1Last||!p2Last) { el.innerHTML='<div class="no-data">Both partners need at least one check-in.</div>'; return; }
+
+  const rows = CONN_KEYS.map(k => {
+    const emojis={closeness:'💛',quality:'🌅',intimacy:'💋',communication:'🗣️',accountability:'✅'};
+    const labels={closeness:'Closeness',quality:'Quality time',intimacy:'Intimacy',communication:'Communication',accountability:'Accountability'};
+    const v1=p1Last[k]||3, v2=p2Last[k]||3, gap=Math.abs(v1-v2);
+    const gapClass = gap===0?'gap-0':gap===1?'gap-1':'gap-2';
+    const gapLabel = gap===0?'Aligned':`Gap: ${gap}`;
+    return `<div class="delta-row">
+      <div class="delta-label">${emojis[k]} ${labels[k]}</div>
+      <div class="delta-bars">
+        <span style="font-size:0.65rem;color:var(--spiritual);margin-right:2px">${names.p1.charAt(0)}</span>
+        <div class="delta-bar-wrap"><div class="delta-bar-p1" style="width:${(v1/5)*100}%"></div></div>
+        <div class="delta-bar-wrap"><div class="delta-bar-p2" style="width:${(v2/5)*100}%"></div></div>
+        <span style="font-size:0.65rem;color:var(--emotional);margin-left:2px">${names.p2.charAt(0)}</span>
+      </div>
+      <div class="delta-nums">${v1} · ${v2}</div>
+      <span class="gap-badge ${gapClass}">${gapLabel}</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.8rem">${names.p1}'s last check-in: ${fmtDate(p1Last.date)} &nbsp;·&nbsp; ${names.p2}'s last check-in: ${fmtDate(p2Last.date)}</div>` + rows;
+}
+
+function renderTable(data) {
+  const wrap=document.getElementById('log-table-wrap');
+  if (!data.length) { wrap.innerHTML='<div class="no-data">No check-ins yet.</div>'; return; }
+  const sorted=[...data].sort((a,b)=>b.ts.localeCompare(a.ts));
+  wrap.innerHTML=`<table>
+    <thead><tr>
+      <th>Date</th><th>Partner</th>
+      <th>🏃</th><th>🧠</th><th>💗</th><th>✨</th>
+      <th>💛 Close</th><th>🌅 Time</th><th>💋 Intimacy</th><th>🗣️ Comm</th><th>✅ Acct</th>
+    </tr></thead>
+    <tbody>${sorted.map(r=>{
+      const pc=r.pIdx===1?'pill-p1':'pill-p2';
+      return `<tr>
+        <td>${fmtDate(r.date)}</td>
+        <td><span class="pill ${pc}">${r.partner}</span></td>
+        ${IND_KEYS.map(k=>`<td class="sc ${k}">${r[k]||'—'}</td>`).join('')}
+        ${CONN_KEYS.map(k=>`<td class="sc connection">${r[k]||'—'}</td>`).join('')}
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// DYNAMICS
+function getQuadrant(safety, accountability) {
+  const s = safety >= 3.5;
+  const a = accountability >= 3.5;
+  if (s && a)  return 'perform';
+  if (s && !a) return 'comfort';
+  if (!s && a) return 'chaos';
+  return 'avoidance';
+}
+
+function renderDynamics() {
+  const data = loadData();
+  const names = loadNames();
+  const p1Last = [...data].filter(r=>r.pIdx===1).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+  const p2Last = [...data].filter(r=>r.pIdx===2).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+
+  // clear active
+  document.querySelectorAll('.q-cell').forEach(c => c.classList.remove('active-q'));
+
+  if (p1Last && p2Last) {
+    const safety = (p1Last.closeness + p2Last.closeness) / 2;
+    const acct   = (p1Last.accountability + p2Last.accountability) / 2;
+    const q = getQuadrant(safety, acct);
+    const info = QUADRANT_INFO[q];
+    document.getElementById('qc-'+q).classList.add('active-q');
+    document.getElementById('qw-val').textContent = info.name;
+    document.getElementById('qw-insight').textContent =
+      `Safety avg: ${safety.toFixed(1)} · Accountability avg: ${acct.toFixed(1)}`;
+
+    // Prompts
+    document.getElementById('prompts-content').innerHTML = `
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:1rem">Based on your <strong style="color:var(--text)">${info.name}</strong> dynamic today:</div>
+      ${info.prompt.map((p,i)=>`
+        <div style="display:flex;gap:0.8rem;align-items:baseline;padding:0.7rem 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:0.65rem;font-weight:700;color:var(--connection);letter-spacing:0.08em;flex-shrink:0">Q${i+1}</span>
+          <span style="font-size:0.85rem;color:var(--text);line-height:1.5">${p}</span>
+        </div>`).join('')}
+    `;
+  } else {
+    document.getElementById('qw-val').textContent = '—';
+    document.getElementById('qw-insight').textContent = 'Complete at least one check-in each to see your quadrant.';
+    document.getElementById('prompts-content').innerHTML = '<div class="no-data" style="padding:1.5rem">Check in as both partners first.</div>';
+  }
+
+  // Quadrant history bar chart
+  renderQuadrantChart(data);
+
+  // Recurring gaps
+  renderRecurring(data);
+}
+
+function renderQuadrantChart(data) {
+  const canvas = document.getElementById('quad-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth - 48;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Group by date, need both partners
+  const byDate = {};
+  data.forEach(r => {
+    if (!byDate[r.date]) byDate[r.date] = {};
+    byDate[r.date][r.pIdx] = r;
+  });
+
+  const paired = Object.entries(byDate)
+    .filter(([,v]) => v[1]&&v[2])
+    .sort(([a],[b]) => a.localeCompare(b))
+    .map(([date, v]) => {
+      const safety = (v[1].closeness + v[2].closeness) / 2;
+      const acct   = (v[1].accountability + v[2].accountability) / 2;
+      return { date, q: getQuadrant(safety, acct) };
+    });
+
+  if (!paired.length) { drawEmpty(ctx, canvas, 'Need both partners checked in on same day'); return; }
+
+  const qColors = { perform:'#4CAF82', comfort:'#4A9ED6', avoidance:'#E8A838', chaos:'#E05C8A' };
+  const qLabels = { perform:'Connected & Growing', comfort:'Safe & Coasting', avoidance:'Distant & Drifting', chaos:'Pressure without Safety' };
+
+  const W=canvas.width, H=canvas.height;
+  const barW = Math.min(40, (W-60)/paired.length - 4);
+  const maxH = H - 40;
+
+  paired.forEach((item, i) => {
+    const x = 30 + i * ((W-60)/paired.length) + barW*0.1;
+    const bH = maxH * 0.7;
+    ctx.fillStyle = qColors[item.q] + 'CC';
+    ctx.beginPath();
+    ctx.roundRect(x, H-30-bH, barW*0.8, bH, 4);
+    ctx.fill();
+
+    if (paired.length <= 14) {
+      ctx.fillStyle='rgba(240,238,248,0.3)'; ctx.font='9px DM Sans'; ctx.textAlign='center';
+      const lbl = new Date(item.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      ctx.fillText(lbl, x+barW*0.4, H-14);
+    }
+  });
+
+  // Legend
+  let lx = 10;
+  Object.entries(qColors).forEach(([q,c]) => {
+    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(lx+5, 12, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(240,238,248,0.45)'; ctx.font='9px DM Sans'; ctx.textAlign='left';
+    ctx.fillText(qLabels[q], lx+14, 16);
+    lx += ctx.measureText(qLabels[q]).width + 28;
+  });
+}
+
+function renderRecurring(data) {
+  const el = document.getElementById('recurring-content');
+  if (data.length < 4) { el.innerHTML='<div class="no-data">Need more check-ins to spot patterns (4+ total).</div>'; return; }
+
+  const byDate = {};
+  data.forEach(r => { if(!byDate[r.date]) byDate[r.date]={}; byDate[r.date][r.pIdx]=r; });
+  const paired = Object.values(byDate).filter(v=>v[1]&&v[2]);
+  if (paired.length < 2) { el.innerHTML='<div class="no-data">Need both partners on same day, 2+ times.</div>'; return; }
+
+  const emojis={closeness:'💛',quality:'🌅',intimacy:'💋',communication:'🗣️',accountability:'✅'};
+  const labels={closeness:'Closeness',quality:'Quality time',intimacy:'Intimacy',communication:'Communication',accountability:'Accountability'};
+
+  const gapsByKey = {};
+  CONN_KEYS.forEach(k => {
+    gapsByKey[k] = paired.map(v => Math.abs((v[1][k]||3)-(v[2][k]||3)));
+  });
+
+  const avgGaps = CONN_KEYS.map(k => ({
+    key:k,
+    avgGap: gapsByKey[k].reduce((a,b)=>a+b,0)/gapsByKey[k].length,
+    maxGap: Math.max(...gapsByKey[k]),
+    count: gapsByKey[k].filter(g=>g>=2).length
+  })).sort((a,b)=>b.avgGap-a.avgGap);
+
+  el.innerHTML = avgGaps.map(item => {
+    const pct = (item.avgGap/4)*100;
+    const col = item.avgGap < 0.5 ? '#4CAF82' : item.avgGap < 1.2 ? '#E8A838' : '#E05C8A';
+    const status = item.avgGap < 0.5 ? 'Usually aligned' : item.avgGap < 1.2 ? 'Occasional gaps' : 'Recurring difference';
+    return `<div class="delta-row">
+      <div class="delta-label" style="min-width:130px">${emojis[item.key]} ${labels[item.key]}</div>
+      <div class="delta-bars">
+        <div class="delta-bar-wrap" style="height:8px"><div style="height:100%;width:${pct}%;background:${col};border-radius:4px;transition:width 0.4s"></div></div>
+      </div>
+      <div class="delta-nums" style="min-width:100px;text-align:right">
+        <span style="color:${col};font-weight:600">${status}</span><br>
+        <span style="font-size:0.65rem;color:var(--muted)">avg gap ${item.avgGap.toFixed(1)} · ${item.count}× big gap</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function fmtDate(d) { return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+
+function clearData() {
+  if(confirm('Clear all check-in history? This cannot be undone.')) {
+    localStorage.removeItem(STORAGE_KEY); renderAnalytics(); showToast('Data cleared');
+  }
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+init();
+</script>
+</body>
+</html>
