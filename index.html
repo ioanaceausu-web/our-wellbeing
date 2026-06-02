@@ -462,10 +462,10 @@
   </div>
 
   <div class="period-tabs">
-    <button class="period-tab active" onclick="setPeriod('week',event)">This week</button>
+    <button class="period-tab" onclick="setPeriod('week',event)">This week</button>
     <button class="period-tab" onclick="setPeriod('month',event)">This month</button>
     <button class="period-tab" onclick="setPeriod('year',event)">This year</button>
-    <button class="period-tab" onclick="setPeriod('all',event)">All time</button>
+    <button class="period-tab active" onclick="setPeriod('all',event)">All time</button>
   </div>
 
   <!-- Individual averages -->
@@ -634,7 +634,7 @@ const STORAGE_KEY = 'wellbeing_v3';
 const NAMES_KEY   = 'wellbeing_names_v1';
 
 let currentPartner = 1;
-let currentPeriod  = 'week';
+let currentPeriod  = 'all';
 
 const CONN_KEYS = ['closeness','quality','intimacy','communication','accountability'];
 const IND_KEYS  = ['physical','mental','emotional','spiritual'];
@@ -703,26 +703,23 @@ function normalizeEntry(r) {
     e.pIdx = Number(e.pIdx);
   }
 
-  e.id = (e.id != null && e.id !== '') ? Number(e.id) : Date.now();
+  e.id = (e.id != null && e.id !== '') ? Number(e.id) : (e.ts ? Date.parse(e.ts) : Date.now());
   ALL_SCORE_KEYS.forEach(k => {
     e[k] = (e[k] != null && e[k] !== '' && !isNaN(Number(e[k]))) ? Number(e[k]) : undefined;
   });
   return e;
 }
 
-// Merge two entry lists, keyed by date+partner. Newer ts wins; on a tie the
-// remote copy wins (clears the local _unsynced flag once the server confirms).
+// Merge local + remote check-ins, preserving EVERY distinct submission.
+// Keyed by timestamp — the only identifier stable across both sources, since
+// the Sheet doesn't persist the local numeric id. Remote wins on an identical
+// ts so the local _unsynced flag clears once the server confirms the row.
 function mergeEntries(local, remote) {
   const map = {};
-  const put = (r, isRemote) => {
-    if (!r || !r.date || !r.pIdx) return;
-    const k = r.date + '|' + r.pIdx;
-    const ex = map[k];
-    const ts = r.ts || '';
-    if (!ex || ts > (ex.ts || '') || (isRemote && ts === (ex.ts || ''))) map[k] = r;
-  };
-  (local  || []).forEach(r => put(r, false));
-  (remote || []).forEach(r => put(r, true));
+  const keyOf = r => String(r.ts || (r.date + '|' + r.pIdx + '|' + (r.id || '')));
+  const put = r => { if (r && (r.ts || r.date)) map[keyOf(r)] = r; };
+  (local  || []).forEach(put);   // local first…
+  (remote || []).forEach(put);   // …remote overwrites on identical ts
   return Object.values(map);
 }
 
