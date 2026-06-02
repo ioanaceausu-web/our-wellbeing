@@ -900,7 +900,7 @@ function fmtAvg(v) { return v!==null ? v.toFixed(1) : '—'; }
 
 // ANALYTICS
 function renderAnalytics() {
-  const all = loadData(), filt = filterByPeriod(all, currentPeriod);
+  const all = reconcilePartnerIndex(loadData()), filt = filterByPeriod(all, currentPeriod);
   IND_KEYS.forEach(k => { document.getElementById('avg-'+k).textContent = fmtAvg(avg(filt,k)); });
   CONN_KEYS.forEach(k => { const el=document.getElementById('avg-'+k); if(el) el.textContent = fmtAvg(avg(filt,k)); });
   renderLineChart(filt,'trend-chart', IND_KEYS, ['#4CAF82','#4A9ED6','#E05C8A','#7B5EA7']);
@@ -971,12 +971,40 @@ function drawLineChart(ctx, canvas, dates, series, minV, maxV) {
   });
 }
 
-function renderDeltaBox(data) {
+// The Sheet has no partner-index column, so normalizeEntry guesses pIdx by matching
+// the partner name against THIS browser's saved names — which collapses every row to
+// pIdx 1 when the names were never set here (e.g. viewing on another device). Re-derive
+// pIdx from the distinct partner names actually present (anchored to saved names when
+// they match), so the two people always get stable, separate slots and every pairing
+// view works on any device. Non-destructive: returns copies, never touches storage.
+function reconcilePartnerIndex(data) {
   const names = loadNames();
+  const order = []; // distinct partner names, most-recent activity first
+  [...data].sort((a,b)=>(b.ts||'').localeCompare(a.ts||''))
+           .forEach(r => { if (r.partner && !order.includes(r.partner)) order.push(r.partner); });
+
+  let name1, name2;
+  if (order.includes(names.p1) && order.includes(names.p2)) {
+    name1 = names.p1; name2 = names.p2;     // saved names match the data
+  } else {
+    name1 = order[0]; name2 = order[1];     // fall back to the two most-recent names
+  }
+
+  return data.map(r => {
+    let pIdx = r.pIdx;
+    if (r.partner === name1) pIdx = 1;
+    else if (r.partner === name2) pIdx = 2;
+    return Object.assign({}, r, { pIdx });
+  });
+}
+
+function renderDeltaBox(data) {
   const p1Last = [...data].filter(r=>r.pIdx===1).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
   const p2Last = [...data].filter(r=>r.pIdx===2).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
   const el = document.getElementById('delta-content');
   if (!p1Last||!p2Last) { el.innerHTML='<div class="no-data">Both partners need at least one check-in.</div>'; return; }
+  // Label from the actual entries so names are correct even under fallback pairing.
+  const n1 = p1Last.partner || 'Partner 1', n2 = p2Last.partner || 'Partner 2';
 
   const rows = CONN_KEYS.map(k => {
     const emojis={closeness:'💛',quality:'🌅',intimacy:'💋',communication:'🗣️',accountability:'✅'};
@@ -987,16 +1015,16 @@ function renderDeltaBox(data) {
     return `<div class="delta-row">
       <div class="delta-label">${emojis[k]} ${labels[k]}</div>
       <div class="delta-bars">
-        <span style="font-size:0.65rem;color:var(--spiritual);margin-right:2px">${names.p1.charAt(0)}</span>
+        <span style="font-size:0.65rem;color:var(--spiritual);margin-right:2px">${n1.charAt(0)}</span>
         <div class="delta-bar-wrap"><div class="delta-bar-p1" style="width:${(v1/5)*100}%"></div></div>
         <div class="delta-bar-wrap"><div class="delta-bar-p2" style="width:${(v2/5)*100}%"></div></div>
-        <span style="font-size:0.65rem;color:var(--emotional);margin-left:2px">${names.p2.charAt(0)}</span>
+        <span style="font-size:0.65rem;color:var(--emotional);margin-left:2px">${n2.charAt(0)}</span>
       </div>
       <div class="delta-nums">${v1} · ${v2}</div>
       <span class="gap-badge ${gapClass}">${gapLabel}</span>
     </div>`;
   }).join('');
-  el.innerHTML = `<div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.8rem">${names.p1}'s last check-in: ${fmtDate(p1Last.date)} &nbsp;·&nbsp; ${names.p2}'s last check-in: ${fmtDate(p2Last.date)}</div>` + rows;
+  el.innerHTML = `<div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.8rem">${n1}'s last check-in: ${fmtDate(p1Last.date)} &nbsp;·&nbsp; ${n2}'s last check-in: ${fmtDate(p2Last.date)}</div>` + rows;
 }
 
 function renderTable(data) {
@@ -1032,8 +1060,7 @@ function getQuadrant(safety, accountability) {
 }
 
 function renderDynamics() {
-  const data = loadData();
-  const names = loadNames();
+  const data = reconcilePartnerIndex(loadData());
   const p1Last = [...data].filter(r=>r.pIdx===1).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
   const p2Last = [...data].filter(r=>r.pIdx===2).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
 
