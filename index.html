@@ -252,9 +252,40 @@
   .sync-dot { width:7px; height:7px; border-radius:50%; background:#E05C8A; flex-shrink:0; transition:background 0.3s; }
   .sync-status.syncing .sync-dot { animation:syncpulse 1s ease-in-out infinite; }
   @keyframes syncpulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  /* PIN LOCK SCREEN */
+  .pin-overlay { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; background:var(--bg); transition:opacity 0.25s ease; }
+  .pin-overlay::before { content:''; position:fixed; top:-30%; left:-10%; width:60vw; height:60vw; background:radial-gradient(circle,rgba(124,94,167,0.14) 0%,transparent 70%); pointer-events:none; }
+  .pin-box { position:relative; text-align:center; padding:2.5rem 2rem; max-width:340px; width:90%; }
+  .pin-box.shake { animation:pinshake 0.45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes pinshake { 10%,90%{transform:translateX(-1px);} 20%,80%{transform:translateX(2px);} 30%,50%,70%{transform:translateX(-6px);} 40%,60%{transform:translateX(6px);} }
+  .pin-logo { font-family:'Playfair Display',serif; font-size:1.4rem; letter-spacing:0.04em; margin-bottom:0.4rem; }
+  .pin-logo span { font-style:italic; color:var(--connection); }
+  .pin-prompt { color:var(--muted); font-size:0.82rem; margin-bottom:1.8rem; }
+  .pin-inputs { display:flex; gap:0.65rem; justify-content:center; }
+  .pin-digit { width:52px; height:62px; text-align:center; font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--text); background:var(--surface); border:1.5px solid var(--border); border-radius:14px; outline:none; transition:border-color 0.2s,box-shadow 0.2s; }
+  .pin-digit:focus { border-color:var(--spiritual); box-shadow:0 0 0 3px rgba(123,94,167,0.18); }
+  .pin-digit.filled { border-color:rgba(255,255,255,0.25); }
+  .pin-error { color:var(--emotional); font-size:0.75rem; margin-top:1.2rem; min-height:1rem; opacity:0; transition:opacity 0.2s; }
+  .pin-error.show { opacity:1; }
 </style>
 </head>
 <body>
+
+<!-- ══════════════ PIN LOCK ══════════════ -->
+<div class="pin-overlay" id="pin-overlay">
+  <div class="pin-box" id="pin-box">
+    <div class="pin-logo">our <span>wellbeing</span></div>
+    <p class="pin-prompt">Enter your PIN to continue</p>
+    <div class="pin-inputs" id="pin-inputs">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 1">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 2">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 3">
+      <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 4">
+    </div>
+    <p class="pin-error" id="pin-error">Incorrect PIN — try again</p>
+  </div>
+</div>
 
 <nav>
   <div class="nav-logo">our <span>wellbeing</span></div>
@@ -626,9 +657,9 @@ function loadNames() { try { return JSON.parse(localStorage.getItem(NAMES_KEY)) 
 function saveNamesLS(n) { localStorage.setItem(NAMES_KEY, JSON.stringify(n)); }
 
 // ── CLOUD SYNC (Google Apps Script) ──
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxRcoNrDRcyElDKZRT-rGqaEPzLpWi4j-3FzrZjFd4RoxZp7Fp7qer-zBbP-2qT8v1a5w/exec';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxRcoNrDRcyEIDKZRT-rGqaEPzLpWi4j-3FzrZjFd4RoxZp7Fp7qer-zBbP-2qT8v1a5w/exec';
 
-function setSyncStatus(state) {
+function setSyncStatus(state, detail) {
   const el = document.getElementById('sync-status');
   if (!el) return;
   const map = {
@@ -640,6 +671,7 @@ function setSyncStatus(state) {
   el.classList.toggle('syncing', state==='syncing');
   el.querySelector('.sync-dot').style.background = m.dot;
   el.querySelector('.sync-text').textContent = m.text;
+  el.title = (detail ? m.text + ' — ' + detail : m.text) + ' · click to retry';
 }
 
 // Normalize an entry coming back from the Sheet (values may be strings).
@@ -681,7 +713,7 @@ async function pullFromServer() {
     return true;
   } catch (e) {
     console.warn('Sync pull failed:', e);
-    setSyncStatus('offline');
+    setSyncStatus('offline', e.message || 'pull failed');
     return false;
   }
 }
@@ -1128,7 +1160,65 @@ function showToast(msg) {
   setTimeout(()=>t.classList.remove('show'),2800);
 }
 
-init();
+// ── PIN LOCK ──
+const APP_PIN = '1234';                         // ← set your 4-digit PIN here
+const PIN_SESSION_KEY = 'wellbeing_pin_ok_v1';  // cleared when the browser/tab is closed
+
+function pinUnlocked() { return sessionStorage.getItem(PIN_SESSION_KEY) === '1'; }
+
+function unlockApp() {
+  const overlay = document.getElementById('pin-overlay');
+  overlay.style.opacity = '0';
+  setTimeout(() => { overlay.style.display = 'none'; }, 260);
+  init();
+}
+
+function setupPinGate() {
+  const overlay = document.getElementById('pin-overlay');
+  // Already verified this browser session → skip straight in.
+  if (pinUnlocked()) { overlay.style.display = 'none'; init(); return; }
+
+  const inputs = Array.from(document.querySelectorAll('.pin-digit'));
+  const errEl  = document.getElementById('pin-error');
+  const box    = document.getElementById('pin-box');
+
+  function clearInputs(focusFirst) {
+    inputs.forEach(i => { i.value = ''; i.classList.remove('filled'); });
+    if (focusFirst) inputs[0].focus();
+  }
+
+  function attempt() {
+    const val = inputs.map(i => i.value).join('');
+    if (val.length < 4) return;
+    if (val === APP_PIN) {
+      sessionStorage.setItem(PIN_SESSION_KEY, '1');
+      errEl.classList.remove('show');
+      unlockApp();
+    } else {
+      errEl.classList.add('show');
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); // restart animation
+      clearInputs(true);
+    }
+  }
+
+  inputs.forEach((inp, idx) => {
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 1); // digits only
+      inp.classList.toggle('filled', !!inp.value);
+      if (inp.value && idx < inputs.length - 1) inputs[idx + 1].focus();
+      if (inputs.every(i => i.value)) attempt();
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !inp.value && idx > 0) inputs[idx - 1].focus();
+      if (e.key === 'Enter') attempt();
+    });
+  });
+
+  overlay.style.display = 'flex';
+  inputs[0].focus();
+}
+
+setupPinGate();
 </script>
 </body>
 </html>
